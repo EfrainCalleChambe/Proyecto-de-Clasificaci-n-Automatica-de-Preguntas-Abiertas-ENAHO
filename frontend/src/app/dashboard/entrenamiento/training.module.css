@@ -1,0 +1,20 @@
+.heroGlow {
+  position: absolute;
+  inset: auto -12% -80% auto;
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(51, 179, 169, 0.16), rgba(131, 131, 253, 0.07) 48%, transparent 72%);
+  pointer-events: none;
+}
+
+.mobileNav {
+  scrollbar-width: none;
+}
+
+.mobileNav::-webkit-scrollbar {
+  display: none;
+}
+
+.splitTrain { width: 70%; }
+.splitValidate, .splitTest { width: 15%; }

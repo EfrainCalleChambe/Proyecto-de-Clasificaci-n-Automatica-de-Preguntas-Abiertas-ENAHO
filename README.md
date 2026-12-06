@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Clasificador de ocupaciones CNO-2015
 
-## Getting Started
+Aplicación del proyecto ENAHO para clasificar ocupaciones de forma individual o por archivo. Incluye una interfaz Next.js, una API Flask y un asistente que consulta la base CNO-2015. La sección del proyecto explica el entrenamiento de los clasificadores y la construcción del chatbot.
 
-First, run the development server:
+## Estructura
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- `frontend/`: interfaz y dashboard.
+- `backend/`: API, plantillas y base CNO del chatbot (`DataChatbot.parquet`).
+- `backend/models/`: modelos entrenados para inferencia. Se distribuyen por separado y **no están en Git**.
+
+## Preparación local
+
+Se necesita Node.js para el frontend y Python 3.12 para el backend. En PowerShell:
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python configurar_gemini.py
+python app.py
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`configurar_gemini.py` solicita la clave en la terminal sin mostrarla y la guarda en `backend/.env`. Reinicia el backend tras cambiarla. La variable de entorno `GEMINI_API_KEY`, si ya existe, tiene prioridad sobre el archivo. La clave es compartida por el servidor; **nunca debe ir en el frontend ni en una variable `NEXT_PUBLIC_*`**.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+En otra terminal:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+cd frontend
+Copy-Item .env.example .env.local
+npm ci
+npm run dev
+```
 
-## Learn More
+Abre `http://localhost:3000`. La URL del backend se configura con `NEXT_PUBLIC_API_URL` en `frontend/.env.local`; el valor de ejemplo es `http://localhost:5000`. Para alojar el frontend en otro equipo, cambia esa URL por una dirección accesible desde el navegador y configura el origen permitido en Flask.
 
-To learn more about Next.js, take a look at the following resources:
+## Modelos fuera de Git
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Después de clonar, coloca las carpetas completas `BERTIN`, `BETO` y `BETO-C` dentro de `backend/models/`, conservando los archivos de pesos, configuración, tokenizador y `artifacts.pkl` de cada una. Obtén estos archivos del almacenamiento autorizado del proyecto. El backend busca los modelos al iniciar; sin ellos, la clasificación no estará disponible.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+El chatbot usa `backend/DataChatbot.parquet`, incluido en el repositorio con autorización del proyecto. Su primera ejecución también puede descargar `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` y generar `cno_embeddings.npy` y `cno_faiss.index` localmente. Estos índices derivados se ignoran en Git.
 
-## Deploy on Vercel
+## Archivos excluidos
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Los archivos `.env`, las dependencias instaladas, los modelos, las cargas de usuarios (`backend/uploads/`), los resultados procesados y las cachés están excluidos de Git. Los Dockerfiles se conservan para crear imágenes cuando se disponga de los modelos y de la configuración de despliegue. No incluyas claves en imágenes Docker ni en archivos públicos.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Este repositorio no incluye una licencia de reutilización. Antes de añadir datos o artefactos nuevos a un repositorio público, verifica su autorización de publicación.
