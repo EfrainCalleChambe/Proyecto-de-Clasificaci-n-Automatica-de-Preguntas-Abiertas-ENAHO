@@ -1,0 +1,17 @@
+﻿año,conglome,vivienda,hogar,codperso,p207,p207_label,p208a,p301a,p301a_label,p301a1,p301a1_label,p505r4,p505r4_label,txt505,txt505b,p506r4,p506r4_label,txt506,p507,p507_label,p510,p510_label,txt505_clean,txt505b_clean,txt506_clean,texto_final
+2023,DEMO-001,1,1,1,1,Hombre,19,4,Educación secundaria,,,,,Vendedor de frutas en mercado,,,,,5,Independiente,,,vendedor de frutas en mercado,,,Vendedor de frutas en mercado
+2024,DEMO-002,1,1,2,2,Mujer,22,5,Educación superior,,,,,Profesora de educación primaria,,,,,3,Empleado,,,profesora de educación primaria,,,Profesora de educación primaria
+2023,DEMO-003,1,1,3,1,Hombre,25,6,Educación secundaria,,,,,Programador de aplicaciones web,,,,,3,Empleado,,,programador de aplicaciones web,,,Programador de aplicaciones web
+2024,DEMO-004,1,1,4,2,Mujer,28,7,Educación superior,,,,,Enfermera en centro de salud,,,,,5,Independiente,,,enfermera en centro de salud,,,Enfermera en centro de salud
+2023,DEMO-005,1,1,5,1,Hombre,31,8,Educación secundaria,,,,,Agricultor de papa,,,,,3,Empleado,,,agricultor de papa,,,Agricultor de papa
+2024,DEMO-006,1,1,6,2,Mujer,34,9,Educación superior,,,,,Conductor de taxi,,,,,3,Empleado,,,conductor de taxi,,,Conductor de taxi
+2023,DEMO-007,1,1,7,1,Hombre,37,10,Educación secundaria,,,,,Cocinero de restaurante,,,,,5,Independiente,,,cocinero de restaurante,,,Cocinero de restaurante
+2024,DEMO-008,1,1,8,2,Mujer,40,4,Educación superior,,,,,Albañil de viviendas,,,,,3,Empleado,,,albañil de viviendas,,,Albañil de viviendas
+2023,DEMO-009,1,1,9,1,Hombre,43,5,Educación secundaria,,,,,Contador de empresa,,,,,3,Empleado,,,contador de empresa,,,Contador de empresa
+2024,DEMO-010,1,1,10,2,Mujer,46,6,Educación superior,,,,,Carpintero de muebles,,,,,5,Independiente,,,carpintero de muebles,,,Carpintero de muebles
+2023,DEMO-011,1,1,11,1,Hombre,49,7,Educación secundaria,,,,,Mecánico de automóviles,,,,,3,Empleado,,,mecánico de automóviles,,,Mecánico de automóviles
+2024,DEMO-012,1,1,12,2,Mujer,52,8,Educación superior,,,,,Recepcionista de hotel,,,,,3,Empleado,,,recepcionista de hotel,,,Recepcionista de hotel
+2023,DEMO-013,1,1,13,1,Hombre,55,9,Educación secundaria,,,,,Vendedora de ropa en tienda,,,,,5,Independiente,,,vendedora de ropa en tienda,,,Vendedora de ropa en tienda
+2024,DEMO-014,1,1,14,2,Mujer,58,10,Educación superior,,,,,Electricista de edificios,,,,,3,Empleado,,,electricista de edificios,,,Electricista de edificios
+2023,DEMO-015,1,1,15,1,Hombre,61,4,Educación secundaria,,,,,Pescador artesanal,,,,,3,Empleado,,,pescador artesanal,,,Pescador artesanal
+2024,DEMO-016,1,1,16,2,Mujer,21,5,Educación superior,,,,,,,,,,5,Independiente,,,,,,

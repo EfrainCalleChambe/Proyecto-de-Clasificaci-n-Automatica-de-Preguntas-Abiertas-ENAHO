@@ -1,6 +1,7 @@
 .env*
 .git
 .next
+.next-demo
 node_modules
 out
 build

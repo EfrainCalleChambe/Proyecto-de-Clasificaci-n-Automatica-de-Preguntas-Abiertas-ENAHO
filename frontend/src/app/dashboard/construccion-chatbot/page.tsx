@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ChatbotFlowDemo } from "./chatbot-flow-demo";
+import { DEMO_MODE } from "@/lib/demo-config";
 
 type QueryMode = "codigo" | "descripcion";
 type ArchitectureMode = "preparacion" | "consulta";
@@ -288,7 +289,7 @@ export default function ChatbotConstructionPage() {
           </section>
 
           <Reveal className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#038dd3]/8 px-5 py-5 sm:px-7">
-            <div><p className="font-semibold">¿Quieres probarlo con una consulta real?</p><p className="mt-1 text-sm text-muted-foreground">Abre el asistente y pregunta por un código o una ocupación.</p></div>
+            <div><p className="font-semibold">{DEMO_MODE ? "¿Quieres probar la consulta CNO en la demo?" : "¿Quieres probarlo con una consulta real?"}</p><p className="mt-1 text-sm text-muted-foreground">{DEMO_MODE ? "Pregunta por un código o una ocupación. La respuesta se construye localmente, sin Gemini." : "Abre el asistente y pregunta por un código o una ocupación."}</p></div>
             <Link href="/dashboard/chat" className="inline-flex items-center gap-2 rounded-lg bg-[#08638d] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#075575]">Ir al Asistente CNO <ArrowRight className="size-4" /></Link>
           </Reveal>
         </div>

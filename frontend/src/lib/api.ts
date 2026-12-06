@@ -1,5 +1,8 @@
-// src/lib/api.ts
-// Utilidades para hablar con el backend Flask
+// Adaptador compartido: Flask en la aplicación real, navegador en GitHub Pages.
+import { DEMO_MODE } from "./demo-config";
+import { answerDemoQuestion, getDemoDescription, predictDemo, type DemoPrediction } from "./demo-cno";
+import { createDemoManualExcel, getDemoDownloadUrl, getDemoTemplateUrl, processDemoFile, uploadDemoFile } from "./demo-files";
+
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -77,6 +80,9 @@ async function safeJson(res: Response) {
 
 // GET /api/health
 export async function getHealth(): Promise<HealthResponse> {
+  if (DEMO_MODE) {
+    return { status: "demo", models_loaded: 0, models: [], chatbot_ready: true, gemini_configured: false, chatbot_error: null };
+  }
   const res = await fetch(`${API_URL}/api/health`, {
     cache: "no-store",
   });
@@ -92,6 +98,9 @@ export async function getModels(): Promise<{
   success: boolean;
   models: BackendModel[];
 }> {
+  if (DEMO_MODE) {
+    return { success: true, models: ["BERTIN", "BETO", "BETO-C"].map((name) => ({ name, type: "demo", required_columns: ["txt505", "p208a", "p301a", "p507"], num_classes: 473 })) };
+  }
   const res = await fetch(`${API_URL}/api/models`, {
     cache: "no-store",
   });
@@ -107,6 +116,7 @@ export async function getModels(): Promise<{
 
 // POST /api/upload
 export async function uploadFile(modelName: string, file: File): Promise<any> {
+  if (DEMO_MODE) return uploadDemoFile(modelName, file);
   const formData = new FormData();
   formData.append("model", modelName);
   formData.append("file", file);
@@ -131,6 +141,7 @@ export async function processFile(
   fileId: string,
   threshold: number
 ): Promise<ProcessResult> {
+  if (DEMO_MODE) return processDemoFile(fileId, threshold);
   const res = await fetch(`${API_URL}/api/process`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -150,12 +161,60 @@ export async function processFile(
 
 // GET /api/template?format=...
 export function getTemplateUrl(format: "csv" | "xlsx" | "parquet" | "dta") {
+  if (DEMO_MODE) return getDemoTemplateUrl(format);
   return `${API_URL}/api/template?format=${encodeURIComponent(format)}`;
 }
 
 // GET /download/<kind>/<filename>
 export function getDownloadUrl(kind: "valid" | "invalid", filename: string) {
+  if (DEMO_MODE) return getDemoDownloadUrl(filename);
   return `${API_URL}/download/${kind}/${encodeURIComponent(filename)}`;
+}
+
+export async function predictSingle(modelName: string, features: Record<string, string>): Promise<{ success: boolean; result?: DemoPrediction | { prediccion: string; confianza: number; es_confiable: boolean }; error?: string }> {
+  if (DEMO_MODE) {
+    try {
+      return { success: true, result: await predictDemo(features.txt505) };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : "Sin coincidencia CNO" };
+    }
+  }
+  try {
+    const response = await fetch(`${API_URL}/api/predict_single`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: modelName, features }),
+    });
+    return await response.json();
+  } catch {
+    return { success: false, error: "Error de conexión con el servidor" };
+  }
+}
+
+export async function getOccupationDescription(code: string): Promise<string | null> {
+  if (DEMO_MODE) return getDemoDescription(code);
+  try {
+    const response = await fetch(`${API_URL}/api/get_occupation_description`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codigo: code }),
+    });
+    const data = await response.json();
+    return data.success ? data.descripcion : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function downloadSingle(input: Record<string, string>, result: DemoPrediction): Promise<Blob> {
+  if (DEMO_MODE) return createDemoManualExcel(input, result);
+  const response = await fetch(`${API_URL}/api/download_single`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ input_data: input, result_data: result }),
+  });
+  if (!response.ok) throw new Error("Error generando archivo");
+  return response.blob();
 }
 
 // =====================
@@ -167,6 +226,7 @@ export async function sendChatMessage(
   question: string,
   top_k: number = 15
 ): Promise<ChatApiResponse> {
+  if (DEMO_MODE) return { success: true, answer: await answerDemoQuestion(question) };
   const res = await fetch(`${API_URL}/api/chatbot`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -103,30 +103,17 @@ import {
   getTemplateUrl,
   getDownloadUrl,
   sendChatMessage,
+  predictSingle,
+  getOccupationDescription,
+  downloadSingle,
 } from "@/lib/api";
+import { DEMO_MODE } from "@/lib/demo-config";
+import { markDemoExample } from "@/lib/demo-files";
 import { useBackendHealth } from "@/hooks/use-backend-health";
 
 // --- TYPES & UTILS ---
 type TemplateFormat = "csv" | "xlsx" | "parquet" | "dta";
 type ChatMessage = { role: "user" | "assistant"; content: string };
-
-// Función auxiliar para llamar al endpoint manual
-async function predictSingle(modelName: string, features: any) {
-  try {
-    const response = await fetch("http://localhost:5000/api/predict_single", {
-      // const response = await fetch(
-      //   "https://bc3cb6e1f10f.ngrok-free.app/api/predict_single",
-      // {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: modelName, features }),
-    });
-    return await response.json();
-  } catch (error) {
-    console.error(error);
-    return { success: false, error: "Error de conexión con el servidor" };
-  }
-}
 
 function formatNumber(n: number | undefined | null) {
   if (n == null) return "-";
@@ -138,26 +125,6 @@ function formatDuration(milliseconds: number) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })} s`;
-}
-
-// Función para obtener la descripción del código CNO
-async function getOccupationDescription(codigo: string) {
-  try {
-    const response = await fetch(
-      "http://localhost:5000/api/get_occupation_description",
-      // "https://bc3cb6e1f10f.ngrok-free.app/api/get_occupation_description",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo }),
-      }
-    );
-    const data = await response.json();
-    return data.success ? data.descripcion : null;
-  } catch (error) {
-    console.error("Error al obtener descripción:", error);
-    return null;
-  }
 }
 
 // ==========================================
@@ -1151,10 +1118,14 @@ export default function DashboardPage() {
   }, []);
 
   // Logic Handlers
-  const selectFile = (selected?: File) => {
+  const selectFile = (selected?: File, fromExample = false) => {
     if (!selected) return;
-    if (!/\.(csv|xlsx?|parquet|dta)$/i.test(selected.name)) {
-      toast.error("Selecciona un archivo CSV, Excel, Parquet o Stata.");
+    if (!/\.(csv|xlsx?|parquet|dta)$/i.test(selected.name) || (DEMO_MODE && /\.xls$/i.test(selected.name))) {
+      toast.error(DEMO_MODE ? "La demo acepta archivos propios CSV o Excel (.xlsx)." : "Selecciona un archivo CSV, Excel, Parquet o Stata.");
+      return;
+    }
+    if (DEMO_MODE && /\.(parquet|dta)$/i.test(selected.name) && !fromExample) {
+      toast.error("En la demo, Parquet y Stata se prueban con los ejemplos incluidos.");
       return;
     }
     setFile(selected);
@@ -1163,6 +1134,20 @@ export default function DashboardPage() {
     setProcessResult(null);
     setValidationDuration(null);
     setFileDuration(null);
+  };
+
+  const handleUseExample = async () => {
+    try {
+      const response = await fetch(getTemplateUrl(templateFormat));
+      if (!response.ok) throw new Error("No se pudo cargar el ejemplo.");
+      const blob = await response.blob();
+      const example = new File([blob], `ejemplo-enaho.${templateFormat}`, { type: blob.type });
+      markDemoExample(example);
+      selectFile(example, true);
+      toast.info("Ejemplo sintético cargado. Pulsa Validar para continuar.");
+    } catch {
+      toast.error("No se pudo abrir el ejemplo de la demo.");
+    }
   };
 
   const handleClearFile = (e: React.MouseEvent) => {
@@ -1225,7 +1210,7 @@ export default function DashboardPage() {
     const startedAt = performance.now();
     try {
       const res = await predictSingle(selectedModel, manualInput);
-      if (res.success) {
+      if (res.success && res.result) {
         setManualDuration(performance.now() - startedAt);
         setManualResult(res.result);
         toast.success("Clasificación exitosa");
@@ -1252,29 +1237,15 @@ export default function DashboardPage() {
     if (!manualResult) return;
     const loadingToast = toast.loading("Generando Excel...");
     try {
-      const response = await fetch(
-        "http://localhost:5000/api/download_single",
-        // "https://bc3cb6e1f10f.ngrok-free.app/api/download_single",
-
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            input_data: manualInput,
-            result_data: manualResult,
-          }),
-        }
-      );
-      if (!response.ok) throw new Error("Error generando archivo");
-      const blob = await response.blob();
+      const blob = await downloadSingle(manualInput, manualResult);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `clasificacion_manual_${new Date().getTime()}.xlsx`;
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
       toast.dismiss(loadingToast);
       toast.success("Archivo descargado");
     } catch (error) {
@@ -1338,8 +1309,8 @@ export default function DashboardPage() {
         <Separator orientation="vertical" className="mx-1 h-5! md:hidden" />
         <span className="text-sm font-medium">Clasificador CNO</span>
         <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground" role="status">
-          <span className={`size-2 rounded-full ${backendHealth?.status === "ok" ? "bg-emerald-600" : "bg-amber-500"}`} />
-          {backendHealth === undefined ? "Conectando…" : backendHealth?.status === "ok" ? "En línea" : "Sin conexión"}
+          <span className={`size-2 rounded-full ${DEMO_MODE || backendHealth?.status === "ok" ? "bg-emerald-600" : "bg-amber-500"}`} />
+          {DEMO_MODE ? "Demo local" : backendHealth === undefined ? "Conectando…" : backendHealth?.status === "ok" ? "En línea" : "Sin conexión"}
         </span>
       </header>
 
@@ -1363,7 +1334,7 @@ export default function DashboardPage() {
             </button>
             <div id="configuracion" className={`space-y-5 p-5 @min-[850px]:block ${settingsOpen ? "block border-t @min-[850px]:border-0" : "hidden"}`}>
               <div className="space-y-2">
-                <Label htmlFor="modelo">Modelo de clasificación</Label>
+                <Label htmlFor="modelo">{DEMO_MODE ? "Modelo mostrado (simulación)" : "Modelo de clasificación"}</Label>
                 <Select
                   value={selectedModel}
                   onValueChange={(model) => {
@@ -1393,7 +1364,7 @@ export default function DashboardPage() {
 
               <div className="space-y-3 border-t pt-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Umbral de confianza</span>
+                  <span className="text-sm font-medium">{DEMO_MODE ? "Umbral de coincidencia demo" : "Umbral de confianza"}</span>
                   <Badge
                     variant={threshold < 0.6 ? "destructive" : "secondary"}
                   >
@@ -1450,7 +1421,7 @@ export default function DashboardPage() {
                         </div>
                         <div>
                           <p className="font-semibold">{dragging ? "Suelta el archivo aquí" : "Selecciona o arrastra un archivo"}</p>
-                          <p className="mt-1 text-sm text-muted-foreground">CSV, Excel, Parquet o Stata</p>
+                          <p className="mt-1 text-sm text-muted-foreground">{DEMO_MODE ? "Tus archivos CSV o Excel; Parquet y Stata con ejemplos" : "CSV, Excel, Parquet o Stata"}</p>
                         </div>
                         <Button onClick={() => fileInputRef.current?.click()}><Upload /> Seleccionar archivo</Button>
                       </div>
@@ -1526,7 +1497,7 @@ export default function DashboardPage() {
                         selectFile(event.target.files?.[0]);
                         event.target.value = "";
                       }}
-                      accept=".csv,.xlsx,.xls,.parquet,.dta"
+                      accept={DEMO_MODE ? ".csv,.xlsx" : ".csv,.xlsx,.xls,.parquet,.dta"}
                     />
 
                     {(loadingUpload || loadingProcess) && (
@@ -1538,7 +1509,7 @@ export default function DashboardPage() {
                   </CardContent>
                   {!file && <div className="mt-4 flex flex-wrap items-center gap-3 border-t py-3">
                     <div className="mr-auto flex items-center gap-2 text-sm font-medium">
-                      <FileSpreadsheet className="size-4 text-muted-foreground" /> Plantilla de carga
+                      <FileSpreadsheet className="size-4 text-muted-foreground" /> {DEMO_MODE ? "Ejemplo sintético" : "Plantilla de carga"}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Select value={templateFormat} onValueChange={(v: TemplateFormat) => setTemplateFormat(v)}>
@@ -1550,7 +1521,8 @@ export default function DashboardPage() {
                           <SelectItem value="dta">Stata</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Button variant="outline" asChild><a href={getTemplateUrl(templateFormat)}><Download /> Descargar</a></Button>
+                      {DEMO_MODE && <Button variant="outline" onClick={handleUseExample}>Usar ejemplo</Button>}
+                      <Button variant="outline" asChild><a href={getTemplateUrl(templateFormat)} download={DEMO_MODE ? `ejemplo-enaho.${templateFormat}` : undefined}><Download /> Descargar</a></Button>
                     </div>
                   </div>}
                 </Card>
@@ -1591,7 +1563,7 @@ export default function DashboardPage() {
                         color="orange"
                       />
                       <StatCard
-                        title="Confianza"
+                        title={DEMO_MODE ? "Coincidencia demo" : "Confianza"}
                         value={
                           averageConfidence > 0 ? `${averageConfidence.toFixed(1)}%` : "-"
                         }
@@ -1786,6 +1758,7 @@ export default function DashboardPage() {
                               "valid",
                               processResult.high_file
                             )}
+                            download={DEMO_MODE ? processResult.high_file : undefined}
                             target="_blank"
                             className="w-full px-4"
                           >
@@ -1793,10 +1766,10 @@ export default function DashboardPage() {
                               <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                             </div>
                             <span className="font-bold text-emerald-800 text-sm">
-                              Confiables
+                              {DEMO_MODE ? "Coincidencia alta" : "Confiables"}
                             </span>
                             <span className="text-[10px] text-emerald-700/70">
-                              Descargar predicciones seguras
+                              {DEMO_MODE ? "Resultados ilustrativos" : "Descargar predicciones seguras"}
                             </span>
                           </a>
                         </Button>
@@ -1812,6 +1785,7 @@ export default function DashboardPage() {
                               "invalid",
                               processResult.low_file
                             )}
+                            download={DEMO_MODE ? processResult.low_file : undefined}
                             target="_blank"
                             className="w-full px-4"
                           >
@@ -1838,6 +1812,7 @@ export default function DashboardPage() {
                               "valid",
                               processResult.valid_file
                             )}
+                            download={DEMO_MODE ? processResult.valid_file : undefined}
                             target="_blank"
                             className="w-full px-4"
                           >
@@ -1862,6 +1837,7 @@ export default function DashboardPage() {
                               "invalid",
                               processResult.invalid_file
                             )}
+                            download={DEMO_MODE ? processResult.invalid_file : undefined}
                             target="_blank"
                             className="w-full px-4"
                           >
@@ -1896,7 +1872,7 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 gap-4 px-5 @min-[480px]/manual:grid-cols-2">
                       <div className="order-2 min-w-0 space-y-1.5">
-                        <Label htmlFor="modelo-manual">Modelo de clasificación</Label>
+                        <Label htmlFor="modelo-manual">{DEMO_MODE ? "Modelo mostrado (simulación)" : "Modelo de clasificación"}</Label>
                         <Select
                           value={selectedModel}
                           onValueChange={(model) => {
@@ -2091,7 +2067,7 @@ export default function DashboardPage() {
                           </div>
                           <div className="space-y-3 border-t pt-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-sm text-muted-foreground">Confianza</span>
+                              <span className="text-sm text-muted-foreground">{DEMO_MODE ? "Coincidencia demo" : "Confianza"}</span>
                               <span className="text-lg font-semibold">{(manualResult.confianza * 100).toFixed(1)}%</span>
                             </div>
                             <Progress
@@ -2109,7 +2085,7 @@ export default function DashboardPage() {
                               }`}
                             >
                               {manualResult.es_confiable
-                                ? "Predicción confiable"
+                                ? (DEMO_MODE ? "Coincidencia ilustrativa alta" : "Predicción confiable")
                                 : "Revisión sugerida"}
                             </p>
                           </div>

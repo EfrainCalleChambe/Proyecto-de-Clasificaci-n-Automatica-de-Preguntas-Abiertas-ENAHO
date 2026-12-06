@@ -43,6 +43,7 @@ import {
 
 // API
 import { sendChatMessage } from "@/lib/api";
+import { DEMO_MODE, demoAsset } from "@/lib/demo-config";
 import { useBackendHealth } from "@/hooks/use-backend-health";
 
 type ChatMessage = {
@@ -303,14 +304,14 @@ export default function ChatPage() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem className="hidden md:block">
-              <BreadcrumbLink href="/dashboard">
+              <BreadcrumbLink href={demoAsset("/dashboard/")}>
                 Clasificador CNO
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="hidden md:block" />
             <BreadcrumbItem>
               <BreadcrumbPage className="font-semibold flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" /> Asistente IA
+                <Sparkles className="h-4 w-4 text-primary" /> {DEMO_MODE ? "Consulta CNO · demo" : "Asistente IA"}
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
@@ -483,8 +484,7 @@ export default function ChatPage() {
               </div>
 
               <p className="text-center text-[10px] text-muted-foreground">
-                La IA puede cometer errores. Verifica la información importante
-                en el catálogo oficial.
+                {DEMO_MODE ? "Búsqueda ilustrativa en la base CNO. No se utiliza Gemini." : "La IA puede cometer errores. Verifica la información importante en el catálogo oficial."}
               </p>
             </div>
           </div>

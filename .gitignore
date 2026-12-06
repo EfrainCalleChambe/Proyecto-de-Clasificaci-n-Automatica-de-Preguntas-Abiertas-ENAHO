@@ -13,6 +13,7 @@
 **/.mypy_cache/
 **/.ruff_cache/
 **/.next/
+**/.next-demo/
 **/out/
 **/coverage/
 **/*.tsbuildinfo
